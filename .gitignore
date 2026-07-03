@@ -1,0 +1,27 @@
+# Local secrets and generated configs
+config/secrets.ps1
+config/cpa.config.yaml
+secrets.txt
+
+# Persistent runtime data
+data/
+cpamp-data/
+
+# Downloaded or extracted binaries
+apps/
+downloads/
+cpa/
+cpamp/
+
+# Runtime files
+logs/
+run/
+backups/
+
+# Local debug artifacts
+management.debug.html
+*.log
+*.tmp
+
+start-all.ps1
+stop-all.ps1
