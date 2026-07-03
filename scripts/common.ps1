@@ -185,12 +185,15 @@ function Sync-ExistingData {
   Initialize-StackDirs
   $legacyCpamp = Join-Path $script:StackRoot 'cpamp-data'
   $targetCpamp = Join-Path $script:DataDir 'cpamp'
-  if (Test-Path -LiteralPath $legacyCpamp) {
+  $targetHasData = (Get-ChildItem -LiteralPath $targetCpamp -Force -ErrorAction SilentlyContinue | Select-Object -First 1) -ne $null
+  if ((-not $targetHasData) -and (Test-Path -LiteralPath $legacyCpamp)) {
     Copy-Item -Path (Join-Path $legacyCpamp '*') -Destination $targetCpamp -Force -ErrorAction SilentlyContinue
   }
+  $authTarget = Join-Path $script:DataDir 'cpa\auth'
+  $authHasData = (Get-ChildItem -LiteralPath $authTarget -Force -Filter '*.codex.cpa.json' -ErrorAction SilentlyContinue | Select-Object -First 1) -ne $null
   $knownAuth = Join-Path $env:USERPROFILE 'Downloads\ccccf12bb9b722bc6334475c50acbf884d11aba7\*.codex.cpa.json'
-  if (Test-Path -Path $knownAuth) {
-    Copy-Item -Path $knownAuth -Destination (Join-Path $script:DataDir 'cpa\auth') -Force
+  if ((-not $authHasData) -and (Test-Path -Path $knownAuth)) {
+    Copy-Item -Path $knownAuth -Destination $authTarget -Force
   }
 }
 
@@ -276,5 +279,4 @@ function Test-CpaStackHealth {
   $config = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:18317/usage-service/config' -Headers @{ Authorization = "Bearer $script:CpampAdminKey" } -TimeoutSec 10
   [pscustomobject]@{ PanelStatus=$panel.StatusCode; ModelsStatus=$models.StatusCode; ManagerConfigStatus=$config.StatusCode }
 }
-
 
