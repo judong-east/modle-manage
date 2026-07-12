@@ -17,6 +17,9 @@ Local, repeatable deployment for CLIProxyAPI (CPA) and CPA Manager Plus (CPAMP).
 - `run/`: PID files. Runtime only, not required for migration.
 - `backups/`: archives created by `backup.ps1`.
 - `scripts/common.ps1`: shared deployment/update/start/health logic.
+- `scripts/auth-proxy-sanitizer.ps1`: removes per-account xAI proxy overrides so imports inherit the global CPA proxy.
+
+The auth proxy sanitizer starts with the stack, scans existing xAI auth files, and watches for new imports. Before removing a `proxy_url` field it stores the original file in `backups/auth-sanitizer/`.
 
 ## Daily commands
 

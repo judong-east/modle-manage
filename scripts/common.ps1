@@ -152,7 +152,7 @@ logging-to-file: true
 logs-max-total-size-mb: 200
 usage-statistics-enabled: true
 redis-usage-queue-retention-seconds: 3600
-proxy-url: ""
+proxy-url: "http://127.0.0.1:7897"
 request-retry: 3
 plugins:
   enabled: true
@@ -228,10 +228,28 @@ function Stop-StackProcess {
   Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
 }
 
+function Start-AuthProxySanitizer {
+  Initialize-StackDirs
+  $authDir = Join-Path $script:DataDir 'cpa\auth'
+  $backupDir = Join-Path $script:BackupsDir 'auth-sanitizer'
+  $sanitizer = Join-Path $script:StackRoot 'scripts\auth-proxy-sanitizer.ps1'
+  if (-not (Test-Path -LiteralPath $sanitizer)) {
+    throw "Auth proxy sanitizer not found: $sanitizer"
+  }
+
+  & $sanitizer -AuthDir $authDir -BackupDir $backupDir -Once
+  $powershell = Join-Path $PSHOME 'powershell.exe'
+  Start-StackProcess -Name 'auth-sanitizer' -FilePath $powershell -ArgumentList @(
+    '-NoProfile','-ExecutionPolicy','Bypass','-File',$sanitizer,
+    '-AuthDir',$authDir,'-BackupDir',$backupDir
+  ) -WorkingDirectory $script:StackRoot
+}
+
 function Start-CpaStack {
   Initialize-StackDirs
   Import-StackSecrets
   Sync-ExistingData
+  Start-AuthProxySanitizer
   $cpaConfig = Write-CpaConfig
   $cpampConfig = Write-CpampConfig
   $cpaExe = Get-CpaExe
@@ -250,10 +268,11 @@ function Start-CpaStack {
 function Stop-CpaStack {
   Stop-StackProcess 'cpamp'
   Stop-StackProcess 'cpa'
+  Stop-StackProcess 'auth-sanitizer'
 }
 
 function Show-CpaStackStatus {
-  foreach ($name in @('cpa','cpamp')) {
+  foreach ($name in @('cpa','cpamp','auth-sanitizer')) {
     $pidFile = Join-Path $script:RunDir "$name.pid"
     if (-not (Test-Path -LiteralPath $pidFile)) { Write-Host "${name}: stopped"; continue }
     $pidText = Get-Content -LiteralPath $pidFile | Select-Object -First 1
