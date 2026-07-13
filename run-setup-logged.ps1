@@ -12,23 +12,12 @@ $configDir = Join-Path $PSScriptRoot 'config'
 $secretsFile = Join-Path $configDir 'secrets.ps1'
 
 if (-not (Test-Path -LiteralPath $secretsFile)) {
-    Write-Host "Generating new secrets..."
+    Write-Host "Creating secrets with the default initial key..."
     New-Item -ItemType Directory -Force -Path $configDir | Out-Null
 
-    $bytes = New-Object byte[] 24
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-    $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-    $cpaManagementKey = "mgmt_$hex"
-
-    $bytes2 = New-Object byte[] 24
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes2)
-    $hex2 = -join ($bytes2 | ForEach-Object { $_.ToString('x2') })
-    $cpaClientApiKey = "api_$hex2"
-
-    $bytes3 = New-Object byte[] 24
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes3)
-    $hex3 = -join ($bytes3 | ForEach-Object { $_.ToString('x2') })
-    $cpampAdminKey = "cpamp_$hex3"
+    $cpaManagementKey = 'jd123456'
+    $cpaClientApiKey = 'jd123456'
+    $cpampAdminKey = 'jd123456'
 
     @"
 `$script:CpaManagementKey = '$cpaManagementKey'

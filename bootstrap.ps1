@@ -14,14 +14,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function New-Token {
-  param([Parameter(Mandatory=$true)][string]$Prefix)
-  $bytes = New-Object byte[] 24
-  [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-  $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-  return "$Prefix$hex"
-}
-
 function Ensure-Git {
   $git = Get-Command git.exe -ErrorAction SilentlyContinue
   if (-not $git) { throw 'git.exe was not found in PATH. Install Git for Windows first.' }
@@ -62,9 +54,9 @@ function Ensure-Secrets {
     return
   }
 
-  if (-not $CpaManagementKey) { $CpaManagementKey = if ($env:CPA_MANAGEMENT_KEY) { $env:CPA_MANAGEMENT_KEY } else { New-Token 'mgmt_' } }
-  if (-not $CpaClientApiKey) { $CpaClientApiKey = if ($env:CPA_CLIENT_API_KEY) { $env:CPA_CLIENT_API_KEY } else { New-Token 'api_' } }
-  if (-not $CpampAdminKey) { $CpampAdminKey = if ($env:CPAMP_ADMIN_KEY) { $env:CPAMP_ADMIN_KEY } else { New-Token 'cpamp_' } }
+  if (-not $CpaManagementKey) { $CpaManagementKey = if ($env:CPA_MANAGEMENT_KEY) { $env:CPA_MANAGEMENT_KEY } else { 'jd123456' } }
+  if (-not $CpaClientApiKey) { $CpaClientApiKey = if ($env:CPA_CLIENT_API_KEY) { $env:CPA_CLIENT_API_KEY } else { 'jd123456' } }
+  if (-not $CpampAdminKey) { $CpampAdminKey = if ($env:CPAMP_ADMIN_KEY) { $env:CPAMP_ADMIN_KEY } else { 'jd123456' } }
 
   @"
 `$script:CpaManagementKey = '$CpaManagementKey'

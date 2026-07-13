@@ -2,7 +2,7 @@
 .SYNOPSIS
   一键初始化并部署 CPA + CPAMP 服务栈。
 .DESCRIPTION
-  如果 config/secrets.ps1 不存在，会自动生成密码学安全的随机密钥，
+  如果 config/secrets.ps1 不存在，会使用默认值 jd123456 创建三个初始密钥，
   然后调用 deploy.ps1 下载、安装、配置并启动两个服务。
 .PARAMETER CpaVersion
   指定 CPA 版本标签（如 v7.2.67），留空则使用 GitHub 最新版本。
@@ -27,19 +27,11 @@ $scriptRoot = $PSScriptRoot
 $configDir = Join-Path $scriptRoot 'config'
 $secretsFile = Join-Path $configDir 'secrets.ps1'
 
-function New-RandomToken {
-  param([Parameter(Mandatory = $true)][string]$Prefix)
-  $bytes = New-Object byte[] 24
-  [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-  $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-  return "$Prefix$hex"
-}
-
 if (-not (Test-Path -LiteralPath $secretsFile)) {
   New-Item -ItemType Directory -Force -Path $configDir | Out-Null
-  $cpaManagementKey = New-RandomToken 'mgmt_'
-  $cpaClientApiKey = New-RandomToken 'api_'
-  $cpampAdminKey = New-RandomToken 'cpamp_'
+  $cpaManagementKey = 'jd123456'
+  $cpaClientApiKey = 'jd123456'
+  $cpampAdminKey = 'jd123456'
   @"
 `$script:CpaManagementKey = '$cpaManagementKey'
 `$script:CpaClientApiKey = '$cpaClientApiKey'
