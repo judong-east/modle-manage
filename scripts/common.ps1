@@ -24,6 +24,16 @@ function Import-StackSecrets {
   . $script:SecretsFile
 }
 
+function ConvertTo-YamlDoubleQuotedValue {
+  param([Parameter(Mandatory=$true)][string]$Value)
+
+  if ($Value.Contains("`r") -or $Value.Contains("`n")) {
+    throw 'YAML configuration values cannot contain line breaks.'
+  }
+
+  return $Value.Replace('\', '\\').Replace('"', '\"')
+}
+
 function Get-JsonFromUrl {
   param([Parameter(Mandatory=$true)][string]$Url)
   $raw = & curl.exe -L -s $Url
@@ -132,6 +142,23 @@ function Get-CpampHome {
 function Write-CpaConfig {
   Import-StackSecrets
   $authDir = (Join-Path $script:DataDir 'cpa\auth').Replace('\','/')
+  $configuredClientApiKeys = Get-Variable -Name CpaClientApiKeys -Scope Script -ErrorAction SilentlyContinue
+  $clientApiKeys = if ($configuredClientApiKeys -and @($script:CpaClientApiKeys).Count -gt 0) {
+    @($script:CpaClientApiKeys)
+  } else {
+    @($script:CpaClientApiKey)
+  }
+  $clientApiKeys = @($clientApiKeys | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
+  if ($clientApiKeys.Count -eq 0) {
+    throw 'At least one CPA client API key must be configured.'
+  }
+
+  $configuredRemoteManagement = Get-Variable -Name CpaAllowRemoteManagement -Scope Script -ErrorAction SilentlyContinue
+  $allowRemoteManagement = if ($configuredRemoteManagement) { [bool]$script:CpaAllowRemoteManagement } else { $false }
+  $allowRemoteManagementText = $allowRemoteManagement.ToString().ToLowerInvariant()
+  $clientApiKeyLines = @($clientApiKeys | ForEach-Object {
+    '  - "' + (ConvertTo-YamlDoubleQuotedValue -Value ([string]$_)) + '"'
+  }) -join [Environment]::NewLine
   $content = @"
 host: "127.0.0.1"
 port: 8317
@@ -140,13 +167,13 @@ tls:
   cert: ""
   key: ""
 remote-management:
-  allow-remote: false
+  allow-remote: $allowRemoteManagementText
   secret-key: "$script:CpaManagementKey"
   disable-control-panel: false
   panel-github-repository: "https://github.com/router-for-me/Cli-Proxy-API-Management-Center"
 auth-dir: "$authDir"
 api-keys:
-  - "$script:CpaClientApiKey"
+$clientApiKeyLines
 debug: false
 logging-to-file: true
 logs-max-total-size-mb: 200
@@ -298,4 +325,3 @@ function Test-CpaStackHealth {
   $config = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:18317/usage-service/config' -Headers @{ Authorization = "Bearer $script:CpampAdminKey" } -TimeoutSec 10
   [pscustomobject]@{ PanelStatus=$panel.StatusCode; ModelsStatus=$models.StatusCode; ManagerConfigStatus=$config.StatusCode }
 }
-
